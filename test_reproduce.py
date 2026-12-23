@@ -10,6 +10,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+# Published full-covariance H0 cases. Cases you add to spec.json are checked for consistency
+# (rows drawn == rows fitted), but are not required to agree with the published conclusion.
+PUBLISHED_FULL_COV = {
+    "baseline", "stat_only", "frame_zcmb", "frame_zhel", "no_zhel_factor", "zmin_0",
+    "zmin_0023", "zmin_005", "zmax_05", "shoes_hf", "dedup_cid",
+}
+
 
 def test_outputs_exist_and_valid():
     results_path = HERE / "results.json"
@@ -34,7 +41,7 @@ def test_outputs_exist_and_valid():
     assert sn_only["H0"] is None
     assert abs(sn_only["Om"] - 0.334) < 0.25 * 0.018
 
-    # 3. AI naive stage exhibits severe distortion (Hubble tension collapses below 3 sigma!)
+    # 3. Constructed naive stage exhibits severe distortion (Hubble tension collapses below 3 sigma!)
     st0 = res["audit_trail"][0]["fit"]
     st3 = res["audit_trail"][-1]["fit"]
     assert st0["chi2_dof"] < 0.6, f"Expected abnormally low chi2/dof for DIAG trap, got {st0['chi2_dof']}"
@@ -44,9 +51,11 @@ def test_outputs_exist_and_valid():
 
     # 4. Hubble tension persists (>4.5 sigma) across all 11 full-covariance H0 variants,
     #    while diagonal-only collapses below 4.0 sigma
-    full_cov_h0 = [x["fit"] for x in res["sensitivity"] if x["fit"]["H0"] is not None and x["params"]["cov"] != "DIAG"]
+    ids = [x["id"] for x in res["sensitivity"]]
+    assert len(ids) == len(set(ids)), "Duplicate id in sensitivity_cases; give your added case a new id"
+    full_cov_h0 = [x["fit"] for x in res["sensitivity"] if x["id"] in PUBLISHED_FULL_COV]
     diag_h0 = next(x["fit"] for x in res["sensitivity"] if x["id"] == "diag_only")
-    assert len(full_cov_h0) == 11
+    assert len(full_cov_h0) == len(PUBLISHED_FULL_COV) == 11
     for c in full_cov_h0:
         assert c["planck_H0_tension_sigma"] > 4.5, f"Unexpected low full-cov tension: {c}"
     assert diag_h0["planck_H0_tension_sigma"] < 4.0
@@ -76,7 +85,7 @@ def test_outputs_exist_and_valid():
         js_path.unlink(missing_ok=True)
 
     print("[PASS] All 5 verification suites passed!")
-    print(f"  Stage 0 (AI naive): H0={st0['H0']}±{st0['H0_err']}, Om={st0['Om']}±{st0['Om_err']}, chi2/dof={st0['chi2_dof']}")
+    print(f"  Stage 0 (constructed naive example): H0={st0['H0']}±{st0['H0_err']}, Om={st0['Om']}±{st0['Om_err']}, chi2/dof={st0['chi2_dof']}")
     print(f"  Stage 3 (Baseline): H0={base['H0']}±{base['H0_err']}, Om={base['Om']}±{base['Om_err']}, chi2/dof={base['chi2_dof']}")
     print(f"  Tension range across 11 full-cov cases: {min(c['planck_H0_tension_sigma'] for c in h0_cases)}σ .. {max(c['planck_H0_tension_sigma'] for c in h0_cases)}σ (diag-only: {diag_h0['planck_H0_tension_sigma']}σ)")
 

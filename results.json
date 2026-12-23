@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-23T21:51:59Z",
+  "generated_utc": "2026-12-23T22:23:32Z",
   "spec": {
     "schema_version": "1.0.0",
     "case_id": "case-01-pantheon-plus-shoes",
@@ -53,10 +53,10 @@
       {
         "id": "stage0_ai_naive",
         "stage": 0,
-        "label": "Stage 0: AIの素朴な初稿（仕様確認なし）",
-        "actor": "AI 初期補完",
+        "label": "Stage 0: 素朴な初稿の想定例（仕様確認なし）",
+        "actor": "想定した初期補完",
         "change_summary": "対角誤差(m_b_corr_err_DIAG)のみを使用、同一CID重複行を drop_duplicates で削除、zCMB を使用し (1+zHEL) 因子を省略。",
-        "source_basis": "仕様書を読まず表の列名だけで一般的な回帰を組んだ典型例",
+        "source_basis": "仕様書を読まず表の列名だけで回帰を組んだ場合を想定して作った例（特定の AI の出力ではない）",
         "params": {
           "cov": "DIAG",
           "z_col": "zCMB",
@@ -160,7 +160,7 @@
         "id": "diag_only",
         "group": "共分散の扱い",
         "label": "対角誤差のみ (m_b_corr_err_DIAG / 非対角無視)",
-        "why": "AI・初学者が最も陥りやすい誤り。非対角共分散を落とすと ΩM が +1.0σ ずれ、χ²/dof が異常低下する。",
+        "why": "公式 README が禁じている使い方。非対角共分散を落とすと ΩM が +1.0σ ずれ、χ²/dof が異常低下する。",
         "params": {
           "cov": "DIAG",
           "z_col": "zHD",
@@ -319,7 +319,7 @@
       {
         "id": "dedup_cid",
         "group": "データクレンジング",
-        "label": "同一超新星(CID)を1件に重複削除（AI定番の誤処理）",
+        "label": "同一超新星(CID)を1件に重複削除（drop_duplicates）",
         "why": "複数サーベイ重複を素朴に drop_duplicates するとキャリブレーターが 77→43 に減り H0 が -0.54 下がる。",
         "params": {
           "cov": "STAT+SYS",
@@ -351,10 +351,10 @@
     {
       "id": "stage0_ai_naive",
       "stage": 0,
-      "label": "Stage 0: AIの素朴な初稿（仕様確認なし）",
-      "actor": "AI 初期補完",
+      "label": "Stage 0: 素朴な初稿の想定例（仕様確認なし）",
+      "actor": "想定した初期補完",
       "change_summary": "対角誤差(m_b_corr_err_DIAG)のみを使用、同一CID重複行を drop_duplicates で削除、zCMB を使用し (1+zHEL) 因子を省略。",
-      "source_basis": "仕様書を読まず表の列名だけで一般的な回帰を組んだ典型例",
+      "source_basis": "仕様書を読まず表の列名だけで回帰を組んだ場合を想定して作った例（特定の AI の出力ではない）",
       "params": {
         "cov": "DIAG",
         "z_col": "zCMB",
@@ -1161,7 +1161,7 @@
       "id": "diag_only",
       "group": "共分散の扱い",
       "label": "対角誤差のみ (m_b_corr_err_DIAG / 非対角無視)",
-      "why": "AI・初学者が最も陥りやすい誤り。非対角共分散を落とすと ΩM が +1.0σ ずれ、χ²/dof が異常低下する。",
+      "why": "公式 README が禁じている使い方。非対角共分散を落とすと ΩM が +1.0σ ずれ、χ²/dof が異常低下する。",
       "params": {
         "cov": "DIAG",
         "z_col": "zHD",
@@ -5846,7 +5846,7 @@
     {
       "id": "dedup_cid",
       "group": "データクレンジング",
-      "label": "同一超新星(CID)を1件に重複削除（AI定番の誤処理）",
+      "label": "同一超新星(CID)を1件に重複削除（drop_duplicates）",
       "why": "複数サーベイ重複を素朴に drop_duplicates するとキャリブレーターが 77→43 に減り H0 が -0.54 下がる。",
       "params": {
         "cov": "STAT+SYS",
