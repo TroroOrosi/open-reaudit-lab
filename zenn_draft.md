@@ -11,8 +11,8 @@ published: false
 宇宙論の一次公開データ **Pantheon+SH0ES（Brout et al. 2022, *ApJ* 938, 110 / arXiv:2202.04077）**（1,701光曲線、1701×1701 フル共分散行列）について、著者の解析コードを見ずに生データと仕様ファイル（`spec.json`）から独立に Flat ΛCDM を最尤推定しました。
 
 1. **論文仕様どおりに計算すると、公表誤差の 0.2σ 以内で再現一致**
-   - 論文公表値（Table 3）：$H_0 = 73.6 \pm 1.1\text{ km s}^{-1}\text{Mpc}^{-1}$、$\Omega_M = 0.334 \pm 0.018$
-   - 本独立再計算（プロファイル MLE＋Fisher 誤差）：**$H_0 = 73.53 \pm 1.02$**、**$\Omega_M = 0.3318 \pm 0.0180$**（SNe Ia 単独 $\Omega_M = 0.3316 \pm 0.0182$、$\chi^2/\text{dof} = 0.878$、Planck 2018 比 **$5.41\sigma$**）
+   - 論文公表値（Table 3）： $H_0 = 73.6 \pm 1.1\text{ km s}^{-1}\text{Mpc}^{-1}$ 、 $\Omega_M = 0.334 \pm 0.018$
+   - 本独立再計算（プロファイル MLE＋Fisher 誤差）： **$H_0 = 73.53 \pm 1.02$** 、 **$\Omega_M = 0.3318 \pm 0.0180$** （SNe Ia 単独 $\Omega_M = 0.3316 \pm 0.0182$ 、 $\chi^2/\text{dof} = 0.878$ 、Planck 2018 基準 $67.4 \pm 0.5$ との差 **$5.41\sigma$** ※本再計算の誤差から算出した差であり、論文 Table 3 公表値との単純結合では $5.13\sigma$ ）
 2. **AI に仕様確認なしで組ませがちな3つの素朴な誤補完で、5.4σ のハッブルテンションが 2.41σ（3σ未満）に消滅した**
    - 対角誤差列 `m_b_corr_err_DIAG` のみを使う（非対角共分散を無視）
    - 同一超新星 ID（`CID`）の重複行を `drop_duplicates` で削除する
@@ -87,8 +87,9 @@ LLM やコーディングエージェントに公開データと論文を渡し�
 Python 3.10+ と `numpy` のみ（`scipy` 不要）で、公式 DataRelease から生データを直接取得して SHA-256 を検証し、全 13 条件＋対話 HTML を再生成できます。
 
 ```bash
-python reproduce.py
-python test_reproduce.py
+git clone https://github.com/TroroOrosi/open-reaudit-lab.git
+cd open-reaudit-lab
+python -m pip install -r requirements.txt && python reproduce.py && python test_reproduce.py
 ```
 
 「特定サーベイ（例：LOWZ や CFA）を除いたらどうなるか」「外れ値 3σ カットを入れるとどうなるか」など別の妥当な前処理案があれば、ラボ内のボタンまたは GitHub Issue から `spec.json` 案をお送りください。
