@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "case-01-pantheon-plus-shoes",
+  "title": "Pantheon+SH0ES (Brout et al. 2022) Flat ΛCDM 独立再計算と前提感度検証",
+  "title_en": "Independent Re-Audit & Specification Sensitivity of Pantheon+SH0ES (Brout et al. 2022, Flat ΛCDM)",
+  "paper": {
+    "citation": "Brout, D., Scolnic, D., Popovic, B., et al. (2022), ApJ, 938, 110",
+    "title": "The Pantheon+ Analysis: Cosmological Constraints",
+    "doi": "10.3847/1538-4357/ac8e04",
+    "arxiv": "2202.04077v2",
+    "table_ref": "Table 3 (Flat ΛCDM: Pantheon+SH0ES & Pantheon+ SNe Ia alone)",
+    "published_values": {
+      "pantheon_plus_shoes": {
+        "H0": 73.6,
+        "H0_err": 1.1,
+        "Om": 0.334,
+        "Om_err": 0.018
+      },
+      "pantheon_plus_sn_only": {
+        "Om": 0.334,
+        "Om_err": 0.018
+      }
+    }
+  },
+  "external_reference": {
+    "name": "Planck 2018 (TT,TE,EE+lowE+lensing, Flat ΛCDM)",
+    "citation": "Planck Collaboration (2020), A&A, 641, A6",
+    "doi": "10.1051/0004-6361/201833910",
+    "H0": 67.4,
+    "H0_err": 0.5,
+    "Om": 0.315,
+    "Om_err": 0.007
+  },
+  "data_sources": {
+    "repo": "https://github.com/PantheonPlusSH0ES/DataRelease",
+    "base_raw_url": "https://raw.githubusercontent.com/PantheonPlusSH0ES/DataRelease/main/Pantheon%2B_Data/4_DISTANCES_AND_COVAR/",
+    "files": [
+      "Pantheon+SH0ES.dat",
+      "Pantheon+SH0ES_STAT+SYS.cov",
+      "Pantheon+SH0ES_STATONLY.cov",
+      "README"
+    ],
+    "attribution": "Data released publicly by the Pantheon+ & SH0ES collaborations (Brout et al. 2022; Scolnic et al. 2022; Riess et al. 2022). Not redistributed in this repo; fetched directly from official DataRelease."
+  },
+  "tolerance": {
+    "H0_sigma": 0.25,
+    "Om_sigma": 0.25,
+    "note": "本実装はプロファイル最尤推定（MLE）＋Gauss-Newton Fisher誤差であり、論文のMCMC事後平均・非対称信用区間とは 0.1〜0.2σ 程度の手法差が生じ得る（判定保留・限界欄に明記）。"
+  },
+  "ai_to_human_audit_trail": [
+    {
+      "id": "stage0_ai_naive",
+      "stage": 0,
+      "label": "Stage 0: AIの素朴な初稿（仕様確認なし）",
+      "actor": "AI 初期補完",
+      "change_summary": "対角誤差(m_b_corr_err_DIAG)のみを使用、同一CID重複行を drop_duplicates で削除、zCMB を使用し (1+zHEL) 因子を省略。",
+      "source_basis": "仕様書を読まず表の列名だけで一般的な回帰を組んだ典型例",
+      "params": {
+        "cov": "DIAG",
+        "z_col": "zCMB",
+        "use_zhel": false,
+        "z_min": 0.01,
+        "z_max": 10.0,
+        "dedup_cid": true,
+        "shoes_hf_only": false,
+        "use_calibrators": true
+      }
+    },
+    {
+      "id": "stage1_fix_cov",
+      "stage": 1,
+      "label": "Stage 1: 人間の訂正① フル共分散行列を採用",
+      "actor": "人間レビュー訂正",
+      "change_summary": "公式 README の警告（DO NOT FIT WITH DIAG）に基づき、1701×1701 の STAT+SYS フル共分散行列へ切替。",
+      "source_basis": "Pantheon+SH0ES README (m_b_corr_err_DIAG 警告) & Brout+2022 Sec. 2",
+      "params": {
+        "cov": "STAT+SYS",
+        "z_col": "zCMB",
+        "use_zhel": false,
+        "z_min": 0.01,
+        "z_max": 10.0,
+        "dedup_cid": true,
+        "shoes_hf_only": false,
+        "use_calibrators": true
+      }
+    },
+    {
+      "id": "stage2_fix_dedup",
+      "stage": 2,
+      "label": "Stage 2: 人間の訂正② 重複CIDを削除しない",
+      "actor": "人間レビュー訂正",
+      "change_summary": "同一超新星の複数サーベイ観測（1,701光曲線/1,550個）の相関は共分散の非対角成分に織り込み済み。drop_duplicates を撤回。",
+      "source_basis": "Pantheon+SH0ES README (off-diagonal intrinsic scatter components)",
+      "params": {
+        "cov": "STAT+SYS",
+        "z_col": "zCMB",
+        "use_zhel": false,
+        "z_min": 0.01,
+        "z_max": 10.0,
+        "dedup_cid": false,
+        "shoes_hf_only": false,
+        "use_calibrators": true
+      }
+    },
+    {
+      "id": "stage3_baseline",
+      "stage": 3,
+      "label": "Stage 3: 人間の訂正③ zHD（特異速度補正）と (1+zHEL) 因子を採用",
+      "actor": "人間レビュー確定（論文準拠）",
+      "change_summary": "ハッブル図用赤方偏移 zHD（CMB＋特異速度補正済み）と光度距離の (1+zHEL) 因子を厳密適用。",
+      "source_basis": "Brout+2022 Sec. 2 & Carr et al. 2022 (zHD, zHEL definition)",
+      "params": {
+        "cov": "STAT+SYS",
+        "z_col": "zHD",
+        "use_zhel": true,
+        "z_min": 0.01,
+        "z_max": 10.0,
+        "dedup_cid": false,
+        "shoes_hf_only": false,
+        "use_calibrators": true
+      }
+    }
+  ],
+  "sensitivity_cases": [
+    {
+      "id": "baseline",
+      "group": "基準（論文仕様）",
+      "label": "論文準拠ベースライン (zHD>0.01|cal, STAT+SYS)",
+      "why": "Brout et al. (2022) Table 3 Flat ΛCDM (Pantheon+SH0ES) に対応する独立最尤推定。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.01, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "sn_only",
+      "group": "基準（論文仕様）",
+      "label": "SNe Ia 単独 (Cepheid 較正なし, zHD>0.01)",
+      "why": "Brout et al. (2022) アブストラクトの ΩM=0.334±0.018 (SNe Ia alone) の独立検証。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.01, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": false}
+    },
+    {
+      "id": "diag_only",
+      "group": "共分散の扱い",
+      "label": "対角誤差のみ (m_b_corr_err_DIAG / 非対角無視)",
+      "why": "AI・初学者が最も陥りやすい誤り。非対角共分散を落とすと ΩM が +1.0σ ずれ、χ²/dof が異常低下する。",
+      "params": {"cov": "DIAG", "z_col": "zHD", "use_zhel": true, "z_min": 0.01, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "stat_only",
+      "group": "共分散の扱い",
+      "label": "統計誤差のみ (STATONLY 共分散行列)",
+      "why": "系統誤差を除いた場合の影響を確認。ΩM の誤差が約27%過小評価され、中央値も +0.016 動く。",
+      "params": {"cov": "STATONLY", "z_col": "zHD", "use_zhel": true, "z_min": 0.01, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "frame_zcmb",
+      "group": "赤方偏移の定義",
+      "label": "zCMB を使用（特異速度 VPEC 補正なし）",
+      "why": "局所特異速度補正を外した場合の感度を確認。",
+      "params": {"cov": "STAT+SYS", "z_col": "zCMB", "use_zhel": true, "z_min": 0.01, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "frame_zhel",
+      "group": "赤方偏移の定義",
+      "label": "zHEL を使用（太陽系基準・CMB/VPEC 補正なし）",
+      "why": "赤方偏移基準系を取り違えた場合。H0 変化は小さいが ΩM が +0.025 (+1.4σ) 動く。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHEL", "use_zhel": true, "z_min": 0.01, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "no_zhel_factor",
+      "group": "赤方偏移の定義",
+      "label": "(1+zHEL) 因子を zHD で代用",
+      "why": "光度距離の (1+zHEL) 因子を省略した近似の誤差（極めて微小であることを実測）。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": false, "z_min": 0.01, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "zmin_0",
+      "group": "赤方偏移カット",
+      "label": "低zカットなし（全 1,701 光曲線）",
+      "why": "zHD <= 0.01 の非キャリブレーター近傍超新星44件を除外しない場合。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.0, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "zmin_0023",
+      "group": "赤方偏移カット",
+      "label": "低zカット引き上げ (zHD > 0.023 | cal, SH0ES下限)",
+      "why": "SH0ES ハッブルフロー下限 z>0.023 に合わせた場合。H0 はむしろ +0.16 上がる。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.023, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "zmin_005",
+      "group": "赤方偏移カット",
+      "label": "低zカット大幅引き上げ (zHD > 0.05 | cal)",
+      "why": "近傍構造の影響を強く除外した場合の H0 頑健性を検証。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.05, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "zmax_05",
+      "group": "赤方偏移カット",
+      "label": "高z上限カット (0.01 < zHD < 0.5 | cal)",
+      "why": "z>=0.5 の遠方超新星を除いた場合。H0 への影響は +0.12 と小さい。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.01, "z_max": 0.5, "dedup_cid": false, "shoes_hf_only": false, "use_calibrators": true}
+    },
+    {
+      "id": "shoes_hf",
+      "group": "赤方偏移カット",
+      "label": "SH0ES Hubble-Flow 抽出 (USED_IN_SH0ES_HF==1 | cal)",
+      "why": "SH0ES 2021 (z<0.15) の部分集合のみで Flat ΛCDM を解いた場合。ΩM の制約は大きく緩むが H0≈73.34 を維持。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.0, "z_max": 10.0, "dedup_cid": false, "shoes_hf_only": true, "use_calibrators": true}
+    },
+    {
+      "id": "dedup_cid",
+      "group": "データクレンジング",
+      "label": "同一超新星(CID)を1件に重複削除（AI定番の誤処理）",
+      "why": "複数サーベイ重複を素朴に drop_duplicates するとキャリブレーターが 77→43 に減り H0 が -0.54 下がる。",
+      "params": {"cov": "STAT+SYS", "z_col": "zHD", "use_zhel": true, "z_min": 0.01, "z_max": 10.0, "dedup_cid": true, "shoes_hf_only": false, "use_calibrators": true}
+    }
+  ],
+  "deferred_and_limitations": [
+    "本検証は公表済みの標準化済み距離データ（m_b_corr, CEPH_DIST, .cov）を出発点としており、前段の SALT2 光曲線フィッティングやバイアス補正シミュレーション自体は再実行していない（判定保留範囲）。",
+    "本スクリプトはプロファイル最尤推定（MLE）と Gauss-Newton Fisher 誤差を算出するため、論文の MCMC 事後平均（H0=73.6±1.1, ΩM=0.334±0.018）とは 0.1〜0.2σ 程度の推定手法差がある。",
+    "宇宙論モデルは Flat ΛCDM のみを対象としており、wCDM・w0waCDM・空間曲率 Ωk 自由モデルへの拡張は次フェーズとする。"
+  ]
+}

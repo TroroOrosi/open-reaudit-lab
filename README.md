@@ -1,0 +1,59 @@
+# Open Re-Audit Lab — Case #01: Pantheon+SH0ES (Brout et al. 2022)
+
+**English / 日本語**
+
+公開論文の主要数値を、著者コードを見ずに生データと人間が編集可能な仕様ファイル（`spec.json`）だけから独立に再計算し、**「AIが仕様の曖昧さをどう誤補完し、人間の仕様訂正がどこまで出力を変えるか」**と**「前処理・前提の選択1つで結論が動くか保たれるか」**をブラウザと 1 コマンドで検証できるオープン再現プロジェクトの第1号です。
+
+An open, single-command independent re-audit and specification-sensitivity lab for **Brout et al. (2022, *ApJ* 938, 110; arXiv:2202.04077)** *The Pantheon+ Analysis: Cosmological Constraints* (1,701 light curves of 1,550 Type Ia supernovae + full 1701×1701 `STAT+SYS` covariance).
+
+## 検証対象 / Target Paper & Data
+
+- **Paper**: Brout, D. et al. (2022), *ApJ*, 938, 110 — DOI: `10.3847/1538-4357/ac8e04` / arXiv: `2202.04077v2`
+- **Target Table**: Table 3 (Flat ΛCDM) — Pantheon+SH0ES: $H_0 = 73.6 \pm 1.1\text{ km s}^{-1}\text{Mpc}^{-1}$, $\Omega_M = 0.334 \pm 0.018$; Pantheon+ SNe Ia alone: $\Omega_M = 0.334 \pm 0.018$
+- **External Reference**: Planck 2018 (Planck Collaboration 2020, *A&A* 641, A6; DOI: `10.1051/0004-6361/201833910`) — $H_0 = 67.4 \pm 0.5$, $\Omega_M = 0.315 \pm 0.007$
+- **Data Source**: Fetched directly at runtime from [`PantheonPlusSH0ES/DataRelease`](https://github.com/PantheonPlusSH0ES/DataRelease) (not redistributed in this repository).
+
+## 対話ラボ / Interactive lab
+
+https://troroorosi.github.io/open-reaudit-lab/
+
+## 1 コマンド再現 / One-Command Reproduction
+
+Requirements: Python 3.10+ and `numpy` (no `scipy` required). Pantheon+ files are downloaded from the official DataRelease at runtime and are not stored in this repository.
+
+Clean environment, one line:
+
+```bash
+python -m pip install -r requirements.txt && python reproduce.py && python test_reproduce.py
+```
+
+If `numpy` is already installed:
+
+```bash
+python reproduce.py
+python test_reproduce.py
+```
+
+- `reproduce.py` downloads the 4 official data files into `./data/`, verifies SHA-256 checksums, solves all 4 AI-to-human audit stages and 13 sensitivity variants from `spec.json`, writes `results.json`, and regenerates the standalone interactive HTML lab `docs/index.html`.
+- Open `docs/index.html` in any browser (zero external CDN dependencies; works offline).
+
+## 主な実測結果 / Key Empirical Findings
+
+1. **論文公表値の独立再現**: 著者コードを見ずに `spec.json` とフル共分散行列から独立最尤推定した結果、$H_0 = 73.53 \pm 1.02\text{ km s}^{-1}\text{Mpc}^{-1}$・$\Omega_M = 0.3318 \pm 0.0180$（SNe Ia単独 $\Omega_M = 0.3316 \pm 0.0182$）となり、Brout et al. (2022) Table 3 と $0.1\sigma$ 以内で一致。
+2. **AIの素朴な初稿 → 人間の仕様訂正（3段階の軌跡）**:
+   - AIが表の列名だけで組みがちな「対角誤差のみ + 重複CID削除 + `zCMB`」（Stage 0）では、$H_0 = 72.06 \pm 1.87$, $\Omega_M = 0.3768 \pm 0.0202$, $\chi^2/\text{dof} = 0.450$ となり、**Planck 2018 との 5.41σ のハッブルテンションが 2.41σ（3σ未満）に消滅して見える**。
+   - 人間が README 警告と論文 Sec.2 に基づき ①フル共分散行列（`4.46σ`）→ ②重複CID保持（`5.07σ`）→ ③`zHD`＋`(1+zHEL)`（`5.41σ`）と1項目ずつ訂正するごとに論文公表値へ収束する過程を全記録。
+3. **頑健性と仕様依存性の対比（誇張なし）**:
+   - フル共分散行列を使う全11条件では、どの赤方偏移カット・フレーム・重複削除でも $H_0 = 73.00 \sim 73.69$、Planck 2018 との $4.75\sigma \sim 5.51\sigma$ のハッブルテンションは一度も消えない（対角誤差のみに落とすと $3.87\sigma$ へ低下）。
+   - 一方 $\Omega_M$ は共分散の扱い・赤方偏移基準系・系統誤差の有無1つで $0.328 \sim 0.362$（約 $1.4\sigma$ 幅）まで動く。
+   - なお公開データ `Pantheon+SH0ES.dat` は全 1,701 行、単純な `CID` 列のユニーク数は 1,543 件。
+
+## 別の前処理案を試す / Propose an Alternative Specification
+
+`spec.json` の `sensitivity_cases` に1項目追加して `python reproduce.py --offline` を実行するだけで、新しい前処理条件の結果とグラフが `docs/index.html` に反映されます。妥当な別案は GitHub Issue / PR でお寄せください。
+
+## ロードマップ（第2号以降）
+
+- **Case #01（本件）**: Pantheon+SH0ES (Brout et al. 2022) Flat ΛCDM 独立再計算＆前提感度ラボ
+- **Case #02（次期）**: wCDM / w0waCDM 拡張および DESI BAO 公開データとの結合検証
+- **Case #03（次期）**: 有名 AI 評価ベンチマーク公開生データの採点ルール感度検証（AI仕様補完→人間訂正の評価ベンチマーク化）

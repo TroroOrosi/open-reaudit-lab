@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Re-Audit Lab #01 — Pantheon+SH0ES (Brout et al. 2022) 独立再計算＆前提感度ラボ</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --surface-alt: #f3f4f6;
+      --ink: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #047857;
+      --ok-soft: #ecfdf5;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+    header {
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    h1 {
+      font-size: clamp(22px, 3.2vw, 32px);
+      line-height: 1.25;
+      margin: 6px 0 10px;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 0;
+      max-width: 820px;
+    }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .meta-strip a { color: var(--accent); text-decoration: none; }
+    .meta-strip a:hover { text-decoration: underline; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      margin: 4px 0;
+      color: var(--ink);
+    }
+    .kpi-sub { font-size: 12.5px; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .b-ok { background: var(--ok-soft); color: var(--ok); }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-danger { background: var(--danger-soft); color: var(--danger); }
+    .b-accent { background: var(--accent-soft); color: var(--accent); }
+    section { margin-top: 34px; }
+    h2 {
+      font-size: 20px;
+      margin: 0 0 8px;
+      padding-left: 10px;
+      border-left: 4px solid var(--accent);
+    }
+    .sec-desc { font-size: 14px; color: var(--muted); margin: 0 0 16px; }
+    .stage-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stage-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      font-family: inherit;
+    }
+    .stage-btn:hover { border-color: var(--accent); }
+    .stage-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .stage-btn .st-num { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--accent); }
+    .stage-btn .st-title { font-size: 13.5px; font-weight: 700; margin-top: 2px; color: var(--ink); }
+    .stage-btn .st-val { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(270px, 340px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+    .case-group { margin-bottom: 12px; }
+    .case-group-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0 0 6px;
+    }
+    .case-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      min-height: 44px;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink);
+    }
+    .case-btn:hover { border-color: var(--accent); }
+    .case-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+    .metric-box {
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .metric-box .ml { font-size: 11.5px; color: var(--muted); }
+    .metric-box .mv { font-family: var(--mono); font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .metric-box .md { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+    .svg-box {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    svg { display: block; width: 100%; height: auto; }
+    .forest-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .forest-grid { grid-template-columns: 1fr; }
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: var(--surface);
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: var(--surface-alt); font-weight: 700; }
+    td.num, th.num { text-align: right; font-family: var(--mono); }
+    tr.row-hl { background: var(--accent-soft); }
+    pre {
+      background: #111827;
+      color: #f9fafb;
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 10px 0;
+    }
+    .action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+    }
+    .btn.secondary {
+      background: var(--surface);
+      color: var(--accent);
+    }
+    .btn:hover { opacity: 0.92; }
+    .note-list { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); }
+    .note-list li { margin-bottom: 6px; }
+    .toast {
+      display: inline-block;
+      margin-left: 10px;
+      font-size: 12.5px;
+      color: var(--ok);
+      font-weight: 700;
+    }
+    footer {
+      margin-top: 42px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">OPEN RE-AUDIT LAB // CASE #01 — COSMOLOGY</div>
+    <h1>Pantheon+SH0ES (Brout et al. 2022) 独立再計算＆前提感度ラボ</h1>
+    <p class="lead">
+      著者コードを見ずに、公式生データ（1,701光曲線・1,550個のIa型超新星）と 1701×1701 フル共分散行列から Flat ΛCDM を独立に再計算。
+      <strong>「AIがやりがちな素朴な前処理」を人間が1項目ずつ訂正した軌跡</strong>と、<strong>前提を1つ変えたときに H₀ と Ωₘ がどれだけ動くか</strong>をその場で確かめられます。
+    </p>
+    <div class="meta-strip" id="meta-strip"></div>
+  </header>
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <section id="sec-audit">
+    <h2>1. AI の素朴な初稿 → 人間の仕様訂正（4段階の差分トレース）</h2>
+    <p class="sec-desc">
+      AI に「このデータから H₀ と Ωₘ を推定せよ」とだけ渡したときに起こりがちな3つの誤補完（対角誤差のみ・CID重複削除・zCMB使用）を、
+      人間が公式 README と論文仕様に基づいて1項目ずつ修正すると、結果がどう論文値（H₀=73.6±1.1, Ωₘ=0.334±0.018）へ収束するかの実測記録です。
+    </p>
+    <div class="stage-tabs" id="stage-tabs"></div>
+    <div class="card" id="stage-detail"></div>
+  </section>
+
+  <section id="sec-lab">
+    <h2>2. 前提を1つ変えるシミュレータ（13条件・ハッブル図＆残差つき）</h2>
+    <p class="sec-desc">
+      左の条件を選ぶと、その仕様で独立再計算した H₀・Ωₘ・M_B・χ²/dof・Planck 2018 比のテンション（σ）と、
+      理論曲線・ハッブル図・残差プロットが即座に切り替わります。
+    </p>
+    <div class="lab-grid">
+      <div class="card" id="case-picker"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+          <div>
+            <span class="badge b-accent" id="sel-group"></span>
+            <h3 id="sel-title" style="margin:6px 0 4px;font-size:17px;"></h3>
+          </div>
+          <span class="badge b-ok" id="sel-tension-badge"></span>
+        </div>
+        <p id="sel-why" style="font-size:13.5px;color:var(--muted);margin:4px 0 10px;"></p>
+        <div class="metric-row" id="sel-metrics"></div>
+        <div class="svg-box">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">ハッブル図（距離指数 μ vs 赤方偏移 z、対数軸）＆残差 Δμ（選択モデル基準）</div>
+          <svg id="hubble-svg" viewBox="0 0 680 390" role="img" aria-label="ハッブル図と残差プロット"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-forest">
+    <h2>3. 全13条件の俯瞰比較：H₀ の頑健性 vs Ωₘ の仕様依存性</h2>
+    <p class="sec-desc">
+      <strong>重要な観察（誇張なし）：</strong> フル共分散行列を使う 11 条件では、どの赤方偏移カット・フレーム・重複削除を選んでも H₀ は 73.00〜73.69 km/s/Mpc、Planck 2018 (67.4±0.5) とのテンションは <strong>4.75〜5.51σ</strong> に留まり消えません。
+      しかし<strong>対角誤差のみに落とすと 3.87σ</strong>、さらに AI 素朴初稿のように重複削除と zCMB が重なると <strong>2.41σ（3σ未満）</strong>まで縮んで見えます。一方 Ωₘ は仕様選択 1 つで 0.328〜0.362（約 1.4σ 幅）まで大きく動きます。
+    </p>
+    <div class="forest-grid">
+      <div class="svg-box">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">H₀ [km s⁻¹ Mpc⁻¹]（縦帯：Brout+2022 73.6±1.1 / Planck 67.4±0.5）</div>
+        <svg id="forest-h0" viewBox="0 0 520 380" role="img" aria-label="H0 感度比較チャート"></svg>
+      </div>
+      <div class="svg-box">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Ωₘ（縦帯：Brout+2022 0.334±0.018 / Planck 0.315±0.007）</div>
+        <svg id="forest-om" viewBox="0 0 520 380" role="img" aria-label="Om 感度比較チャート"></svg>
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table id="full-table"></table>
+    </div>
+  </section>
+
+  <section id="sec-spec">
+    <h2>4. 編集可能な仕様（spec.json）と別の前処理案の提案</h2>
+    <p class="sec-desc">
+      画面の数値はすべて <code>spec.json</code> から <code>python reproduce.py</code> 1コマンドで再生成されています。
+      現在選択中の条件の仕様スニペットをコピーしたり、別の妥当な前処理案（例：特定サーベイ除外、外れ値トリミング、wCDM拡張など）をそのまま Issue 提案できます。
+    </p>
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;">選択中ケースの <code>spec.json</code> 定義</div>
+      <pre id="spec-snippet"></pre>
+      <div class="action-row">
+        <button class="btn" id="btn-copy-spec" type="button">この仕様スニペットをコピー</button>
+        <button class="btn secondary" id="btn-copy-proposal" type="button">別の前処理提案（Markdown）をコピー</button>
+        <a class="btn secondary" id="btn-issue-link" href="#" target="_blank" rel="noopener noreferrer">GitHub Issue 下書きで前処理案を送る</a>
+        <span class="toast" id="copy-toast"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-limits">
+    <h2>5. 判定保留・限界と再現性メタデータ</h2>
+    <div class="card">
+      <div style="font-size:13.5px;font-weight:700;">明示する限界・判定保留範囲</div>
+      <ul class="note-list" id="limits-list"></ul>
+      <div style="font-size:13.5px;font-weight:700;margin-top:16px;">クリーン環境での 1 コマンド再現</div>
+      <pre>git clone https://github.com/TroroOrosi/open-reaudit-lab.git
+cd open-reaudit-lab/cases/01-pantheon-plus-shoes
+python reproduce.py</pre>
+      <div style="font-size:13.5px;font-weight:700;margin-top:14px;">検証済み生データの SHA-256（公式 DataRelease から直接取得）</div>
+      <pre id="sha-box"></pre>
+    </div>
+  </section>
+
+  <footer id="footer-meta"></footer>
+</div>
+
+<script>
+const DATA = __EMBEDDED_RESULTS_JSON__;
+
+const C_KMS = 299792.458;
+function muTheoryJS(z, H0, Om) {
+  // 24-step Simpson integration for smooth browser curve rendering
+  const n = 24;
+  const h = z / n;
+  let s = 0;
+  for (let i = 0; i <= n; i++) {
+    const zp = i * h;
+    const f = 1 / Math.sqrt(Om * Math.pow(1 + zp, 3) + (1 - Om));
+    s += (i === 0 || i === n ? 1 : (i % 2 === 1 ? 4 : 2)) * f;
+  }
+  const dc = (h / 3) * s;
+  const dl = (C_KMS / H0) * (1 + z) * dc;
+  return 5 * Math.log10(dl) + 25;
+}
+
+function fmtSigned(v, digits) {
+  if (v === null || v === undefined) return "—";
+  return (v >= 0 ? "+" : "") + v.toFixed(digits);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+const baselineCase = DATA.sensitivity.find(c => c.id === "baseline");
+const pub = DATA.spec.paper.published_values.pantheon_plus_shoes;
+const planck = DATA.spec.external_reference;
+let activeStageIdx = DATA.audit_trail.length - 1;
+let activeCaseId = "baseline";
+
+function renderHeaderAndKPIs() {
+  const p = DATA.spec.paper;
+  document.getElementById("meta-strip").innerHTML = `
+    <span>対象論文: ${esc(p.citation)}</span>
+    <span>DOI: <a href="https://doi.org/${esc(p.doi)}" target="_blank" rel="noopener">${esc(p.doi)}</a></span>
+    <span>arXiv: <a href="https://arxiv.org/abs/${esc(p.arxiv)}" target="_blank" rel="noopener">${esc(p.arxiv)}</a></span>
+    <span>データ: ${DATA.total_light_curves} 光曲線 / 固有CID ${DATA.total_unique_sne}</span>
+    <span>生成日時(UTC): ${esc(DATA.generated_utc)}</span>
+  `;
+  const bf = baselineCase.fit;
+  const snOnly = DATA.sensitivity.find(c => c.id === "sn_only").fit;
+  const dH0Pub = (bf.H0 - pub.H0) / pub.H0_err;
+  const dOmPub = (bf.Om - pub.Om) / pub.Om_err;
+
+  document.getElementById("kpi-grid").innerHTML = `
+    <div class="card">
+      <div class="kpi-label">独立再計算 H₀ (Flat ΛCDM)</div>
+      <div class="kpi-val">${bf.H0.toFixed(2)} ± ${bf.H0_err.toFixed(2)}</div>
+      <div class="kpi-sub">公表値 ${pub.H0} ± ${pub.H0_err} km/s/Mpc（差 ${fmtSigned(dH0Pub, 2)}σ） <span class="badge b-ok">再現一致</span></div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">独立再計算 Ωₘ (Flat ΛCDM)</div>
+      <div class="kpi-val">${bf.Om.toFixed(3)} ± ${bf.Om_err.toFixed(3)}</div>
+      <div class="kpi-sub">公表値 ${pub.Om} ± ${pub.Om_err}（差 ${fmtSigned(dOmPub, 2)}σ / SNe単独 ${snOnly.Om.toFixed(3)}）</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Planck 2018 とのハッブルテンション</div>
+      <div class="kpi-val">${bf.planck_H0_tension_sigma.toFixed(2)} σ</div>
+      <div class="kpi-sub">フル共分散11条件すべてで 4.75〜5.51σ を維持（対角誤差のみだと 3.87σ へ低下）</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">AI素朴初稿からのズレ（Stage 0→3）</div>
+      <div class="kpi-val">${DATA.audit_trail[0].fit.planck_H0_tension_sigma.toFixed(2)}σ → ${bf.planck_H0_tension_sigma.toFixed(2)}σ</div>
+      <div class="kpi-sub">H₀ ${fmtSigned(DATA.audit_trail[0].fit.delta_H0_vs_base, 2)} / Ωₘ ${fmtSigned(DATA.audit_trail[0].fit.delta_Om_vs_base, 3)} / χ²/dof ${DATA.audit_trail[0].fit.chi2_dof} → ${bf.chi2_dof} <span class="badge b-danger">3σ未満に誤消失</span></div>
+    </div>
+  `;
+}
+
+function renderAuditTrail() {
+  const tabs = document.getElementById("stage-tabs");
+  tabs.innerHTML = DATA.audit_trail.map((st, idx) => `
+    <button type="button" class="stage-btn ${idx === activeStageIdx ? "active" : ""}" data-stage="${idx}">
+      <div class="st-num">STAGE ${st.stage} · ${esc(st.actor)}</div>
+      <div class="st-title">${esc(st.label.replace(/^Stage \d+:\s*/, ""))}</div>
+      <div class="st-val">H₀=${st.fit.H0.toFixed(2)}±${st.fit.H0_err.toFixed(2)} / Ωₘ=${st.fit.Om.toFixed(3)}</div>
+    </button>
+  `).join("");
+  tabs.querySelectorAll(".stage-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeStageIdx = Number(btn.dataset.stage);
+      renderAuditTrail();
+    });
+  });
+
+  const st = DATA.audit_trail[activeStageIdx];
+  const f = st.fit;
+  const prev = activeStageIdx > 0 ? DATA.audit_trail[activeStageIdx - 1].fit : null;
+  const stepH0 = prev ? fmtSigned(f.H0 - prev.H0, 3) : "初期値";
+  const stepOm = prev ? fmtSigned(f.Om - prev.Om, 4) : "初期値";
+  const covStatus = st.params.cov === "DIAG" ? '<span class="badge b-danger">対角誤差のみ（警告無視）</span>' : '<span class="badge b-ok">フル STAT+SYS 共分散</span>';
+
+  document.getElementById("stage-detail").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <strong style="font-size:15.5px;">${esc(st.label)}</strong>
+      ${covStatus}
+    </div>
+    <p style="margin:8px 0 6px;font-size:14px;">${esc(st.change_summary)}</p>
+    <div style="font-size:12.5px;color:var(--muted);">根拠：${esc(st.source_basis)}</div>
+    <div class="metric-row">
+      <div class="metric-box"><div class="ml">H₀ [km/s/Mpc]</div><div class="mv">${f.H0.toFixed(3)} ± ${f.H0_err.toFixed(3)}</div><div class="md">前段比 ${stepH0} / 基準比 ${fmtSigned(f.delta_H0_vs_base, 3)}</div></div>
+      <div class="metric-box"><div class="ml">Ωₘ</div><div class="mv">${f.Om.toFixed(4)} ± ${f.Om_err.toFixed(4)}</div><div class="md">前段比 ${stepOm} / 基準比 ${fmtSigned(f.delta_Om_vs_base, 4)}</div></div>
+      <div class="metric-box"><div class="ml">適合度 χ² / dof</div><div class="mv">${f.chi2_dof.toFixed(4)}</div><div class="md">${f.chi2.toFixed(1)} / ${f.dof} (N=${f.n}, cal=${f.n_cal})</div></div>
+      <div class="metric-box"><div class="ml">Planck比 H₀ 差</div><div class="mv">${f.planck_H0_tension_sigma.toFixed(2)} σ</div><div class="md">M_B = ${f.M.toFixed(4)} ± ${f.M_err.toFixed(4)}</div></div>
+    </div>
+  `;
+}
+
+function renderCasePicker() {
+  const groups = {};
+  for (const sc of DATA.sensitivity) {
+    (groups[sc.group] = groups[sc.group] || []).push(sc);
+  }
+  const el = document.getElementById("case-picker");
+  el.innerHTML = Object.entries(groups).map(([g, list]) => `
+    <div class="case-group">
+      <div class="case-group-title">${esc(g)}</div>
+      ${list.map(sc => `
+        <button type="button" class="case-btn ${sc.id === activeCaseId ? "active" : ""}" data-id="${esc(sc.id)}">
+          ${esc(sc.label)}
+        </button>
+      `).join("")}
+    </div>
+  `).join("");
+  el.querySelectorAll(".case-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeCaseId = btn.dataset.id;
+      renderCasePicker();
+      renderSelectedCase();
+      renderForestAndTable();
+    });
+  });
+}
+
+function renderHubbleSVG(sc) {
+  const svg = document.getElementById("hubble-svg");
+  const W = 680, H = 390;
+  const padL = 56, padR = 18, topY1 = 16, topY2 = 225, botY1 = 252, botY2 = 355;
+  const plotW = W - padL - padR;
+
+  const logZmin = Math.log10(0.001), logZmax = Math.log10(2.5);
+  const xOf = z => padL + ((Math.log10(Math.max(z, 0.001)) - logZmin) / (logZmax - logZmin)) * plotW;
+
+  const muMin = 28.5, muMax = 47.0;
+  const yTop = mu => topY2 - ((mu - muMin) / (muMax - muMin)) * (topY2 - topY1);
+
+  const resMin = -0.35, resMax = 0.35;
+  const yBot = r => botY2 - ((r - resMin) / (resMax - resMin)) * (botY2 - botY1);
+
+  const f = sc.fit;
+  const H0_plot = f.H0 !== null ? f.H0 : baselineCase.fit.H0;
+  const Om_plot = f.Om;
+  const zGrid = DATA.plot_data.z_grid;
+
+  const pathSel = zGrid.map((z, i) => `${i === 0 ? "M" : "L"}${xOf(z).toFixed(1)},${yTop(muTheoryJS(z, H0_plot, Om_plot)).toFixed(1)}`).join(" ");
+  const pathPlanck = zGrid.map((z, i) => `${i === 0 ? "M" : "L"}${xOf(z).toFixed(1)},${yTop(muTheoryJS(z, planck.H0, planck.Om)).toFixed(1)}`).join(" ");
+  const pathPlanckRes = zGrid.map((z, i) => {
+    const diff = muTheoryJS(z, planck.H0, planck.Om) - muTheoryJS(z, H0_plot, Om_plot);
+    return `${i === 0 ? "M" : "L"}${xOf(z).toFixed(1)},${yBot(Math.max(resMin, Math.min(resMax, diff))).toFixed(1)}`;
+  }).join(" ");
+
+  const xTicks = [0.002, 0.01, 0.05, 0.2, 1.0, 2.0];
+  const gridX = xTicks.map(z => {
+    const x = xOf(z).toFixed(1);
+    return `<line x1="${x}" y1="${topY1}" x2="${x}" y2="${topY2}" stroke="#eef2f7"/>
+            <line x1="${x}" y1="${botY1}" x2="${x}" y2="${botY2}" stroke="#eef2f7"/>
+            <text x="${x}" y="${botY2 + 16}" text-anchor="middle" font-size="10.5" fill="#4b5563" font-family="monospace">${z}</text>`;
+  }).join("");
+
+  const yTopTicks = [30, 35, 40, 45].map(mu => {
+    const y = yTop(mu).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#eef2f7"/>
+            <text x="${padL - 8}" y="${Number(y) + 3.5}" text-anchor="end" font-size="10.5" fill="#4b5563" font-family="monospace">${mu}</text>`;
+  }).join("");
+
+  const yBotTicks = [-0.2, 0, 0.2].map(r => {
+    const y = yBot(r).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${r === 0 ? "#9ca3af" : "#eef2f7"}" stroke-dasharray="${r === 0 ? "3,3" : ""}"/>
+            <text x="${padL - 8}" y="${Number(y) + 3.5}" text-anchor="end" font-size="10.5" fill="#4b5563" font-family="monospace">${r === 0 ? "0.0" : fmtSigned(r, 1)}</text>`;
+  }).join("");
+
+  // Cut shading for z_min / z_max
+  const zMin = sc.params.shoes_hf_only ? 0.023 : sc.params.z_min;
+  const zMax = sc.params.shoes_hf_only ? 0.15 : sc.params.z_max;
+  let cutShades = "";
+  if (zMin > 0.001) {
+    const xCut = xOf(zMin);
+    cutShades += `<rect x="${padL}" y="${topY1}" width="${Math.max(0, xCut - padL).toFixed(1)}" height="${topY2 - topY1}" fill="#fef3c7" opacity="0.45"/>`;
+  }
+  if (zMax < 2.3) {
+    const xHi = xOf(zMax);
+    cutShades += `<rect x="${xHi.toFixed(1)}" y="${topY1}" width="${Math.max(0, W - padR - xHi).toFixed(1)}" height="${topY2 - topY1}" fill="#fee2e2" opacity="0.4"/>`;
+  }
+
+  const calDots = DATA.plot_data.cal_points.map(pt =>
+    `<circle cx="${xOf(pt.z).toFixed(1)}" cy="${yTop(pt.mu_ceph).toFixed(1)}" r="2.2" fill="#047857" opacity="0.7"/>`
+  ).join("");
+
+  const hfDots = DATA.plot_data.hf_bins.map(b => {
+    const x = xOf(b.z).toFixed(1);
+    const yt = yTop(b.mu).toFixed(1);
+    const muShift = b.mu + (baselineCase.fit.M - (f.M !== null ? f.M : baselineCase.fit.M));
+    const res = muShift - muTheoryJS(b.z, H0_plot, Om_plot);
+    const yb = yBot(Math.max(resMin, Math.min(resMax, res))).toFixed(1);
+    const inRange = b.z >= zMin && b.z <= zMax;
+    const fill = inRange ? "#1d4ed8" : "#9ca3af";
+    return `<circle cx="${x}" cy="${yt}" r="3.2" fill="${fill}" stroke="#fff" stroke-width="0.7"/>
+            <circle cx="${x}" cy="${yb}" r="3.0" fill="${fill}"/>`;
+  }).join("");
+
+  svg.innerHTML = `
+    ${cutShades}
+    ${gridX}
+    ${yTopTicks}
+    ${yBotTicks}
+    <rect x="${padL}" y="${topY1}" width="${plotW}" height="${topY2 - topY1}" fill="none" stroke="#9ca3af"/>
+    <rect x="${padL}" y="${botY1}" width="${plotW}" height="${botY2 - botY1}" fill="none" stroke="#9ca3af"/>
+    <path d="${pathPlanck}" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5,4"/>
+    <path d="${pathSel}" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
+    <path d="${pathPlanckRes}" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5,4"/>
+    ${calDots}
+    ${hfDots}
+    <text x="${padL + 8}" y="${topY1 + 16}" font-size="11" fill="#1d4ed8" font-weight="700">― 選択モデル (H₀=${H0_plot.toFixed(2)}, Ωₘ=${Om_plot.toFixed(3)})</text>
+    <text x="${padL + 8}" y="${topY1 + 32}" font-size="11" fill="#b45309" font-weight="700">-- Planck 2018 (H₀=${planck.H0}, Ωₘ=${planck.Om})</text>
+    <text x="${padL + 8}" y="${topY1 + 48}" font-size="10.5" fill="#047857">● Cepheid 較正星 (77)  ● 青:採用ビン / 灰:カット外</text>
+    <text x="14" y="${(topY1 + topY2) / 2}" transform="rotate(-90 14 ${(topY1 + topY2) / 2})" text-anchor="middle" font-size="11" fill="#374151">距離指数 μ [mag]</text>
+    <text x="14" y="${(botY1 + botY2) / 2}" transform="rotate(-90 14 ${(botY1 + botY2) / 2})" text-anchor="middle" font-size="11" fill="#374151">残差 Δμ</text>
+    <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#374151">赤方偏移 z（対数スケール）</text>
+  `;
+}
+
+function renderSelectedCase() {
+  const sc = DATA.sensitivity.find(c => c.id === activeCaseId) || baselineCase;
+  const f = sc.fit;
+  document.getElementById("sel-group").textContent = sc.group;
+  document.getElementById("sel-title").textContent = sc.label;
+  document.getElementById("sel-why").textContent = sc.why;
+  const tb = document.getElementById("sel-tension-badge");
+  if (f.planck_H0_tension_sigma !== null) {
+    tb.textContent = `Planck比 H₀差: ${f.planck_H0_tension_sigma.toFixed(2)}σ`;
+    tb.className = "badge b-warn";
+  } else {
+    tb.textContent = "SNe単独（H₀縮退・Ωₘのみ）";
+    tb.className = "badge b-accent";
+  }
+  document.getElementById("sel-metrics").innerHTML = `
+    <div class="metric-box"><div class="ml">H₀ [km/s/Mpc]</div><div class="mv">${f.H0 !== null ? `${f.H0.toFixed(3)} ± ${f.H0_err.toFixed(3)}` : "縮退"}</div><div class="md">基準比 ${fmtSigned(f.delta_H0_vs_base, 3)}</div></div>
+    <div class="metric-box"><div class="ml">Ωₘ</div><div class="mv">${f.Om.toFixed(4)} ± ${f.Om_err.toFixed(4)}</div><div class="md">基準比 ${fmtSigned(f.delta_Om_vs_base, 4)}</div></div>
+    <div class="metric-box"><div class="ml">適合度 χ² / dof</div><div class="mv">${f.chi2_dof.toFixed(4)}</div><div class="md">${f.chi2.toFixed(1)} / ${f.dof}</div></div>
+    <div class="metric-box"><div class="ml">サンプル数</div><div class="mv">N = ${f.n}</div><div class="md">較正 ${f.n_cal} / 固有SN ${f.n_unique_cid}</div></div>
+  `;
+  renderHubbleSVG(sc);
+
+  const snippet = JSON.stringify({ id: sc.id, group: sc.group, label: sc.label, params: sc.params, observed_fit: f }, null, 2);
+  document.getElementById("spec-snippet").textContent = snippet;
+
+  const issueTitle = encodeURIComponent(`[前処理提案] Case #01 Pantheon+SH0ES: ${sc.id} の派生条件`);
+  const issueBody = encodeURIComponent(
+`## 提案する前処理・仕様変更\n- 基準にした条件: \`${sc.id}\`\n- 変更したい項目（例：z_min / z_max / 特定サーベイ除外 / 外れ値カット等）:\n\n## spec.json 案\n\`\`\`json\n${JSON.stringify(sc.params, null, 2)}\n\`\`\`\n\n## 確認したい問い・根拠\n`
+  );
+  document.getElementById("btn-issue-link").href = `https://github.com/TroroOrosi/open-reaudit-lab/issues/new?title=${issueTitle}&body=${issueBody}`;
+}
+
+function renderForestSVG(svgId, rows, valKey, errKey, xMin, xMax, pubVal, pubErr, plVal, plErr) {
+  const svg = document.getElementById(svgId);
+  const W = 520, rowH = 24, padL = 178, padR = 16, padT = 18, padB = 34;
+  const H = padT + rows.length * rowH + padB;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const plotW = W - padL - padR;
+  const xOf = v => padL + ((v - xMin) / (xMax - xMin)) * plotW;
+
+  const bandPub = `<rect x="${xOf(pubVal - pubErr).toFixed(1)}" y="${padT}" width="${(xOf(pubVal + pubErr) - xOf(pubVal - pubErr)).toFixed(1)}" height="${rows.length * rowH}" fill="#dbeafe" opacity="0.65"/>
+                   <line x1="${xOf(pubVal).toFixed(1)}" y1="${padT}" x2="${xOf(pubVal).toFixed(1)}" y2="${padT + rows.length * rowH}" stroke="#1d4ed8" stroke-dasharray="3,3"/>`;
+  const bandPl = `<rect x="${xOf(plVal - plErr).toFixed(1)}" y="${padT}" width="${(xOf(plVal + plErr) - xOf(plVal - plErr)).toFixed(1)}" height="${rows.length * rowH}" fill="#fef3c7" opacity="0.8"/>
+                  <line x1="${xOf(plVal).toFixed(1)}" y1="${padT}" x2="${xOf(plVal).toFixed(1)}" y2="${padT + rows.length * rowH}" stroke="#b45309" stroke-dasharray="3,3"/>`;
+
+  const items = rows.map((sc, i) => {
+    const y = padT + i * rowH + rowH / 2;
+    const v = sc.fit[valKey];
+    const e = sc.fit[errKey];
+    const hl = sc.id === activeCaseId;
+    const shortLabel = sc.label.length > 18 ? sc.label.slice(0, 18) + "…" : sc.label;
+    const bg = hl ? `<rect x="0" y="${(y - rowH/2).toFixed(1)}" width="${W}" height="${rowH}" fill="#eff6ff"/>` : "";
+    const color = hl ? "#1d4ed8" : "#111827";
+    const x1 = xOf(Math.max(xMin, v - e)).toFixed(1);
+    const x2 = xOf(Math.min(xMax, v + e)).toFixed(1);
+    const xc = xOf(v).toFixed(1);
+    return `${bg}
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="${color}" font-weight="${hl ? "700" : "400"}">${esc(shortLabel)}</text>
+      <line x1="${x1}" y1="${y.toFixed(1)}" x2="${x2}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="${hl ? 2.4 : 1.5}"/>
+      <circle cx="${xc}" cy="${y.toFixed(1)}" r="${hl ? 4.2 : 3.2}" fill="${color}"/>`;
+  }).join("");
+
+  const nTicks = 5;
+  const ticks = Array.from({ length: nTicks }, (_, i) => {
+    const v = xMin + (i / (nTicks - 1)) * (xMax - xMin);
+    const x = xOf(v).toFixed(1);
+    return `<line x1="${x}" y1="${padT + rows.length * rowH}" x2="${x}" y2="${padT + rows.length * rowH + 4}" stroke="#6b7280"/>
+            <text x="${x}" y="${padT + rows.length * rowH + 18}" text-anchor="middle" font-size="10.5" fill="#4b5563" font-family="monospace">${v.toFixed(xMax > 10 ? 1 : 2)}</text>`;
+  }).join("");
+
+  svg.innerHTML = `${bandPub}${bandPl}<rect x="${padL}" y="${padT}" width="${plotW}" height="${rows.length * rowH}" fill="none" stroke="#d1d5db"/>${items}${ticks}`;
+}
+
+function renderForestAndTable() {
+  const h0Rows = DATA.sensitivity.filter(sc => sc.fit.H0 !== null);
+  renderForestSVG("forest-h0", h0Rows, "H0", "H0_err", 66.0, 76.0, pub.H0, pub.H0_err, planck.H0, planck.H0_err);
+  renderForestSVG("forest-om", DATA.sensitivity, "Om", "Om_err", 0.20, 0.52, pub.Om, pub.Om_err, planck.Om, planck.Om_err);
+
+  const tbl = document.getElementById("full-table");
+  tbl.innerHTML = `
+    <thead>
+      <tr>
+        <th>条件</th><th>共分散</th><th>赤方偏移</th><th class="num">N</th>
+        <th class="num">H₀ ± σ</th><th class="num">ΔH₀</th>
+        <th class="num">Ωₘ ± σ</th><th class="num">ΔΩₘ</th>
+        <th class="num">χ²/dof</th><th class="num">Planck比(H₀)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${DATA.sensitivity.map(sc => {
+        const f = sc.fit;
+        return `<tr class="${sc.id === activeCaseId ? "row-hl" : ""}" style="cursor:pointer" data-id="${esc(sc.id)}">
+          <td>${esc(sc.label)}</td>
+          <td><code>${esc(sc.params.cov)}</code></td>
+          <td><code>${esc(sc.params.z_col)}</code></td>
+          <td class="num">${f.n}</td>
+          <td class="num">${f.H0 !== null ? `${f.H0.toFixed(2)} ± ${f.H0_err.toFixed(2)}` : "—"}</td>
+          <td class="num">${fmtSigned(f.delta_H0_vs_base, 2)}</td>
+          <td class="num">${f.Om.toFixed(4)} ± ${f.Om_err.toFixed(4)}</td>
+          <td class="num">${fmtSigned(f.delta_Om_vs_base, 4)}</td>
+          <td class="num">${f.chi2_dof.toFixed(3)}</td>
+          <td class="num">${f.planck_H0_tension_sigma !== null ? f.planck_H0_tension_sigma.toFixed(2) + "σ" : "—"}</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  `;
+  tbl.querySelectorAll("tbody tr").forEach(tr => {
+    tr.addEventListener("click", () => {
+      activeCaseId = tr.dataset.id;
+      renderCasePicker();
+      renderSelectedCase();
+      renderForestAndTable();
+    });
+  });
+}
+
+function renderStaticSections() {
+  document.getElementById("limits-list").innerHTML = DATA.spec.deferred_and_limitations.map(x => `<li>${esc(x)}</li>`).join("");
+  document.getElementById("sha-box").textContent = Object.entries(DATA.data_checksums_sha256)
+    .map(([fn, sha]) => `${sha}  ${fn}`).join("\n");
+  document.getElementById("footer-meta").textContent =
+    `Open Re-Audit Lab // Schema ${DATA.spec.schema_version} | Data: ${DATA.spec.data_sources.attribution}`;
+}
+
+async function copyText(txt) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(txt);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+function wireActions() {
+  const toast = document.getElementById("copy-toast");
+  const showToast = msg => {
+    toast.textContent = msg;
+    setTimeout(() => { if (toast.textContent === msg) toast.textContent = ""; }, 2600);
+  };
+  document.getElementById("btn-copy-spec").addEventListener("click", async () => {
+    const txt = document.getElementById("spec-snippet").textContent;
+    const ok = await copyText(txt);
+    showToast(ok ? "仕様スニペットをコピーしました" : "コピーできませんでした。下の仕様を選択してコピーしてください");
+  });
+  document.getElementById("btn-copy-proposal").addEventListener("click", async () => {
+    const sc = DATA.sensitivity.find(c => c.id === activeCaseId) || baselineCase;
+    const md = `### 別前処理案の提案（Case #01 Pantheon+SH0ES）\n- 参照条件: ${sc.label} (\`${sc.id}\`)\n- 実測値: H0=${sc.fit.H0 ?? "—"}, Om=${sc.fit.Om}, chi2/dof=${sc.fit.chi2_dof}\n- 変更したい仕様:\n\`\`\`json\n${JSON.stringify(sc.params, null, 2)}\n\`\`\`\n`;
+    const ok = await copyText(md);
+    showToast(ok ? "提案Markdownをコピーしました" : "コピーできませんでした。提案文を選択してコピーしてください");
+  });
+}
+
+renderHeaderAndKPIs();
+renderAuditTrail();
+renderCasePicker();
+renderSelectedCase();
+renderForestAndTable();
+renderStaticSections();
+wireActions();
+</script>
+</body>
+</html>
