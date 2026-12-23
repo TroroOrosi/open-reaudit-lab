@@ -19,7 +19,7 @@ https://troroorosi.github.io/open-reaudit-lab/
 
 ## 1 コマンド再現 / One-Command Reproduction
 
-Requirements: Python 3.10+ and `numpy` (no `scipy` required). Pantheon+ files are downloaded from the official DataRelease at runtime and are not stored in this repository.
+Requirements: Python 3.10+ and `numpy` for the calculation, plus Node.js for the JavaScript syntax check in `test_reproduce.py`. Pantheon+ files are downloaded from the official DataRelease at runtime.
 
 Clean environment, one line:
 
@@ -44,8 +44,8 @@ python test_reproduce.py
    - AIが表の列名だけで組みがちな「対角誤差のみ + 重複CID削除 + `zCMB`」（Stage 0）では、$H_0 = 72.06 \pm 1.87$, $\Omega_M = 0.3768 \pm 0.0202$, $\chi^2/\text{dof} = 0.450$ となり、**Planck 2018 との 5.41σ のハッブルテンションが 2.41σ（3σ未満）に消滅して見える**。
    - 人間が README 警告と論文 Sec.2 に基づき ①フル共分散行列（`4.46σ`）→ ②重複CID保持（`5.07σ`）→ ③`zHD`＋`(1+zHEL)`（`5.41σ`）と1項目ずつ訂正するごとに論文公表値へ収束する過程を全記録。
 3. **頑健性と仕様依存性の対比（誇張なし）**:
-   - フル共分散行列を使う全11条件では、どの赤方偏移カット・フレーム・重複削除でも $H_0 = 73.00 \sim 73.69$、Planck 2018 との $4.75\sigma \sim 5.51\sigma$ のハッブルテンションは一度も消えない（対角誤差のみに落とすと $3.87\sigma$ へ低下）。
-   - 一方 $\Omega_M$ は共分散の扱い・赤方偏移基準系・系統誤差の有無1つで $0.328 \sim 0.362$（約 $1.4\sigma$ 幅）まで動く。
+   - 非対角成分を含む共分散行列で $H_0$ を推定した11条件では、$H_0 = 73.00 \sim 73.69$、Planck 2018 との標準化差は $4.75\sigma \sim 5.51\sigma$。対角誤差のみでは $3.87\sigma$。
+   - $\Omega_M$ は公開時の13条件で $0.328 \sim 0.362$ の範囲を取る。
    - なお公開データ `Pantheon+SH0ES.dat` は全 1,701 行、単純な `CID` 列のユニーク数は 1,543 件。
 
 ## 別の前処理案を試す / Propose an Alternative Specification

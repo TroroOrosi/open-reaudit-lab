@@ -300,10 +300,10 @@
   </section>
 
   <section id="sec-lab">
-    <h2>2. 前提を1つ変えるシミュレータ（13条件・ハッブル図＆残差つき）</h2>
+    <h2>2. 前提を1つ変えるシミュレータ（<span class="case-count"></span>条件）</h2>
     <p class="sec-desc">
-      左の条件を選ぶと、その仕様で独立再計算した H₀・Ωₘ・M_B・χ²/dof・Planck 2018 比のテンション（σ）と、
-      理論曲線・ハッブル図・残差プロットが即座に切り替わります。
+      条件を選ぶと、H₀・Ωₘ・χ²/dof・Planck 比の差と、選択条件が採用した光曲線の図と残差が切り替わります。
+      図の点は測定誤差の対角成分で重み付けしたビン平均です。滑らかな理論曲線は zHEL を横軸の赤方偏移と同じ値として描き、残差は各行に選択条件の赤方偏移を使って計算します。
     </p>
     <div class="lab-grid">
       <div class="card" id="case-picker"></div>
@@ -326,10 +326,10 @@
   </section>
 
   <section id="sec-forest">
-    <h2>3. 全13条件の俯瞰比較：H₀ の頑健性 vs Ωₘ の仕様依存性</h2>
+    <h2>3. 全<span class="case-count"></span>条件の比較：H₀ の頑健性と Ωₘ の仕様依存性</h2>
     <p class="sec-desc">
-      <strong>重要な観察（誇張なし）：</strong> フル共分散行列を使う 11 条件では、どの赤方偏移カット・フレーム・重複削除を選んでも H₀ は 73.00〜73.69 km/s/Mpc、Planck 2018 (67.4±0.5) とのテンションは <strong>4.75〜5.51σ</strong> に留まり消えません。
-      しかし<strong>対角誤差のみに落とすと 3.87σ</strong>、さらに AI 素朴初稿のように重複削除と zCMB が重なると <strong>2.41σ（3σ未満）</strong>まで縮んで見えます。一方 Ωₘ は仕様選択 1 つで 0.328〜0.362（約 1.4σ 幅）まで大きく動きます。
+      公開時の条件のうち、非対角成分を含む共分散行列で H₀ を推定した 11 条件では、H₀ は 73.00〜73.69 km/s/Mpc、Planck 2018 (67.4±0.5) との標準化差は <strong>4.75〜5.51σ</strong> です。
+      <strong>対角誤差のみでは 3.87σ</strong>、重複削除と赤方偏移の変更も重なる Stage 0 では <strong>2.41σ</strong> です。Ωₘ は公開時の13条件で 0.328〜0.362 の範囲を取ります。
     </p>
     <div class="forest-grid">
       <div class="svg-box">
@@ -370,6 +370,7 @@
       <div style="font-size:13.5px;font-weight:700;">明示する限界・判定保留範囲</div>
       <ul class="note-list" id="limits-list"></ul>
       <div style="font-size:13.5px;font-weight:700;margin-top:16px;">クリーン環境での 1 コマンド再現</div>
+      <p>Python 3.10 以降と Node.js（最後の JavaScript 構文検査用）が必要です。</p>
       <pre>git clone https://github.com/TroroOrosi/open-reaudit-lab.git
 cd open-reaudit-lab
 python -m pip install -r requirements.txt &amp;&amp; python reproduce.py &amp;&amp; python test_reproduce.py</pre>
@@ -383,6 +384,7 @@ python -m pip install -r requirements.txt &amp;&amp; python reproduce.py &amp;&a
 
 <script>
 const DATA = __EMBEDDED_RESULTS_JSON__;
+document.querySelectorAll(".case-count").forEach(el => { el.textContent = DATA.sensitivity.length; });
 
 const C_KMS = 299792.458;
 function muTheoryJS(z, H0, Om) {
@@ -443,7 +445,7 @@ function renderHeaderAndKPIs() {
     <div class="card">
       <div class="kpi-label">Planck 2018 とのハッブルテンション</div>
       <div class="kpi-val">${bf.planck_H0_tension_sigma.toFixed(2)} σ</div>
-      <div class="kpi-sub">フル共分散11条件すべてで 4.75〜5.51σ を維持（対角誤差のみだと 3.87σ へ低下）</div>
+      <div class="kpi-sub">公開時の非対角共分散あり・H₀推定ありの11条件で 4.75〜5.51σ（対角誤差のみは 3.87σ）</div>
     </div>
     <div class="card">
       <div class="kpi-label">AI素朴初稿からのズレ（Stage 0→3）</div>
@@ -534,9 +536,10 @@ function renderHubbleSVG(sc) {
   const yBot = r => botY2 - ((r - resMin) / (resMax - resMin)) * (botY2 - botY1);
 
   const f = sc.fit;
-  const H0_plot = f.H0 !== null ? f.H0 : baselineCase.fit.H0;
+  const H0_plot = f.H0 ?? 70;
+  const modelLabel = f.H0 === null ? "図の基準 H₀=70（SNe単独）" : `選択モデル H₀=${H0_plot.toFixed(2)}`;
   const Om_plot = f.Om;
-  const zGrid = DATA.plot_data.z_grid;
+  const zGrid = DATA.plot_z_grid;
 
   const pathSel = zGrid.map((z, i) => `${i === 0 ? "M" : "L"}${xOf(z).toFixed(1)},${yTop(muTheoryJS(z, H0_plot, Om_plot)).toFixed(1)}`).join(" ");
   const pathPlanck = zGrid.map((z, i) => `${i === 0 ? "M" : "L"}${xOf(z).toFixed(1)},${yTop(muTheoryJS(z, planck.H0, planck.Om)).toFixed(1)}`).join(" ");
@@ -566,32 +569,27 @@ function renderHubbleSVG(sc) {
   }).join("");
 
   // Cut shading for z_min / z_max
-  const zMin = sc.params.shoes_hf_only ? 0.023 : sc.params.z_min;
-  const zMax = sc.params.shoes_hf_only ? 0.15 : sc.params.z_max;
+  const { z_min: zMin, z_max: zMax, shoes_hf_only: hfOnly } = sc.params;
   let cutShades = "";
-  if (zMin > 0.001) {
+  if (!hfOnly && zMin > 0.001) {
     const xCut = xOf(zMin);
     cutShades += `<rect x="${padL}" y="${topY1}" width="${Math.max(0, xCut - padL).toFixed(1)}" height="${topY2 - topY1}" fill="#fef3c7" opacity="0.45"/>`;
   }
-  if (zMax < 2.3) {
+  if (!hfOnly && zMax < 2.3) {
     const xHi = xOf(zMax);
     cutShades += `<rect x="${xHi.toFixed(1)}" y="${topY1}" width="${Math.max(0, W - padR - xHi).toFixed(1)}" height="${topY2 - topY1}" fill="#fee2e2" opacity="0.4"/>`;
   }
 
-  const calDots = DATA.plot_data.cal_points.map(pt =>
+  const calDots = sc.plot_data.cal_points.map(pt =>
     `<circle cx="${xOf(pt.z).toFixed(1)}" cy="${yTop(pt.mu_ceph).toFixed(1)}" r="2.2" fill="#047857" opacity="0.7"/>`
   ).join("");
 
-  const hfDots = DATA.plot_data.hf_bins.map(b => {
+  const hfDots = sc.plot_data.hf_bins.map(b => {
     const x = xOf(b.z).toFixed(1);
     const yt = yTop(b.mu).toFixed(1);
-    const muShift = b.mu + (baselineCase.fit.M - (f.M !== null ? f.M : baselineCase.fit.M));
-    const res = muShift - muTheoryJS(b.z, H0_plot, Om_plot);
-    const yb = yBot(Math.max(resMin, Math.min(resMax, res))).toFixed(1);
-    const inRange = b.z >= zMin && b.z <= zMax;
-    const fill = inRange ? "#1d4ed8" : "#9ca3af";
-    return `<circle cx="${x}" cy="${yt}" r="3.2" fill="${fill}" stroke="#fff" stroke-width="0.7"/>
-            <circle cx="${x}" cy="${yb}" r="3.0" fill="${fill}"/>`;
+    const yb = yBot(Math.max(resMin, Math.min(resMax, b.res))).toFixed(1);
+    return `<circle cx="${x}" cy="${yt}" r="3.2" fill="#1d4ed8" stroke="#fff" stroke-width="0.7"/>
+            <circle cx="${x}" cy="${yb}" r="3.0" fill="#1d4ed8"/>`;
   }).join("");
 
   svg.innerHTML = `
@@ -606,12 +604,12 @@ function renderHubbleSVG(sc) {
     <path d="${pathPlanckRes}" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5,4"/>
     ${calDots}
     ${hfDots}
-    <text x="${padL + 8}" y="${topY1 + 16}" font-size="11" fill="#1d4ed8" font-weight="700">― 選択モデル (H₀=${H0_plot.toFixed(2)}, Ωₘ=${Om_plot.toFixed(3)})</text>
+    <text x="${padL + 8}" y="${topY1 + 16}" font-size="11" fill="#1d4ed8" font-weight="700">― ${modelLabel}, Ωₘ=${Om_plot.toFixed(3)}</text>
     <text x="${padL + 8}" y="${topY1 + 32}" font-size="11" fill="#b45309" font-weight="700">-- Planck 2018 (H₀=${planck.H0}, Ωₘ=${planck.Om})</text>
-    <text x="${padL + 8}" y="${topY1 + 48}" font-size="10.5" fill="#047857">● Cepheid 較正星 (77)  ● 青:採用ビン / 灰:カット外</text>
+    <text x="${padL + 8}" y="${topY1 + 48}" font-size="10.5" fill="#047857">● Cepheid 較正に使った光曲線 (${sc.plot_data.cal_points.length})  ● 青:採用ビン</text>
     <text x="14" y="${(topY1 + topY2) / 2}" transform="rotate(-90 14 ${(topY1 + topY2) / 2})" text-anchor="middle" font-size="11" fill="#374151">距離指数 μ [mag]</text>
     <text x="14" y="${(botY1 + botY2) / 2}" transform="rotate(-90 14 ${(botY1 + botY2) / 2})" text-anchor="middle" font-size="11" fill="#374151">残差 Δμ</text>
-    <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#374151">赤方偏移 z（対数スケール）</text>
+    <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#374151">赤方偏移 ${esc(sc.params.z_col)}（対数スケール）</text>
   `;
 }
 

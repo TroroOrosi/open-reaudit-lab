@@ -52,6 +52,13 @@ def test_outputs_exist_and_valid():
     assert diag_h0["planck_H0_tension_sigma"] < 4.0
     h0_cases = full_cov_h0
 
+    # The diagram must reflect the same row selection as the fit, including SH0ES flags and CID deduplication.
+    for case in res["sensitivity"]:
+        plot = case["plot_data"]
+        n_cal = len(plot["cal_points"])
+        assert n_cal == case["fit"]["n_cal"], case["id"]
+        assert n_cal + sum(b["count"] for b in plot["hf_bins"]) == case["fit"]["n"], case["id"]
+
     # 5. HTML embeds JSON cleanly and JS parses cleanly with Node
     html = html_path.read_text(encoding="utf-8")
     assert "__EMBEDDED_RESULTS_JSON__" not in html

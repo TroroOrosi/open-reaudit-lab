@@ -84,7 +84,7 @@ LLM やコーディングエージェントに公開データと論文を渡し�
 
 ## 1 コマンドでの再現と別前処理案の募集
 
-Python 3.10+ と `numpy` のみ（`scipy` 不要）で、公式 DataRelease から生データを直接取得して SHA-256 を検証し、全 13 条件＋対話 HTML を再生成できます。
+Python 3.10+ と `numpy` で、公式 DataRelease から生データを取得して SHA-256 を検証し、全 13 条件＋対話 HTML を再生成できます。最後の JavaScript 構文検査には Node.js が必要です。
 
 ```bash
 git clone https://github.com/TroroOrosi/open-reaudit-lab.git

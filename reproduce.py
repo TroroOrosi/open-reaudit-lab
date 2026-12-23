@@ -280,53 +280,39 @@ def fit_case(
     }
 
 
-def build_hubble_plot_data(rows: list[dict[str, Any]], baseline_M: float, baseline_H0: float, baseline_Om: float) -> dict[str, Any]:
-    """Build compact binned Hubble diagram & residual data for lightweight SVG rendering."""
-    # Log-spaced redshift bins for Hubble Flow (zHD > 0.01) + Cepheid calibrators
-    edges = np.geomspace(0.01, 2.30, 25)
+def build_hubble_plot_data(rows: list[dict[str, Any]], params: dict[str, Any], fit: dict[str, Any]) -> dict[str, Any]:
+    """Bin the selected Hubble-flow rows and preserve their model residuals."""
+    selected = [r for r, keep in zip(rows, build_mask(rows, params)) if keep]
+    cal_rows = [r for r in selected if params["use_calibrators"] and r["IS_CALIBRATOR"] == 1]
+    hf_rows = [r for r in selected if not (params["use_calibrators"] and r["IS_CALIBRATOR"] == 1)]
+    z_col = params["z_col"]
+    z = np.array([r[z_col] for r in hf_rows])
+    z_hel = np.array([r["zHEL"] for r in hf_rows]) if params["use_zhel"] else z
+    err = np.array([r["m_b_corr_err_DIAG"] for r in hf_rows])
+    mu_obs = np.array([r["m_b_corr"] for r in hf_rows]) - fit["M"]
+    h0 = fit["H0"] if fit["H0"] is not None else 70.0
+    residual = mu_obs - mu_theory(z, z_hel, h0, fit["Om"])
+    edges = np.concatenate(([0.0], np.geomspace(0.003, 2.30, 28), [np.inf]))
     hf_bins = []
-    z_all = np.array([r["zHD"] for r in rows])
-    zh_all = np.array([r["zHEL"] for r in rows])
-    mb_all = np.array([r["m_b_corr"] for r in rows])
-    err_all = np.array([r["m_b_corr_err_DIAG"] for r in rows])
-    cal_all = np.array([r["IS_CALIBRATOR"] == 1 for r in rows])
-    mu_obs_base = mb_all - baseline_M
-    mu_mod_base = mu_theory(z_all, zh_all, baseline_H0, baseline_Om)
 
     for lo, hi in zip(edges[:-1], edges[1:]):
-        m = (~cal_all) & (z_all >= lo) & (z_all < hi)
+        m = (z >= lo) & (z < hi)
         if not np.any(m):
             continue
-        w = 1.0 / (err_all[m] ** 2)
-        z_mean = float(np.sum(w * z_all[m]) / np.sum(w))
-        mu_mean = float(np.sum(w * mu_obs_base[m]) / np.sum(w))
-        res_mean = float(np.sum(w * (mu_obs_base[m] - mu_mod_base[m])) / np.sum(w))
-        sem = float(math.sqrt(1.0 / np.sum(w)))
+        w = 1.0 / err[m] ** 2
         hf_bins.append({
-            "z": round(z_mean, 5),
-            "mu": round(mu_mean, 4),
-            "res": round(res_mean, 4),
-            "err": round(sem, 4),
+            "z": round(float(np.average(z[m], weights=w)), 5),
+            "mu": round(float(np.average(mu_obs[m], weights=w)), 4),
+            "res": round(float(np.average(residual[m], weights=w)), 4),
             "count": int(np.sum(m)),
         })
 
-    cal_points = []
-    for r in rows:
-        if r["IS_CALIBRATOR"] == 1:
-            cal_points.append({
-                "cid": r["CID"],
-                "z": round(r["zHD"], 5),
-                "mu_sn": round(r["m_b_corr"] - baseline_M, 4),
-                "mu_ceph": round(r["CEPH_DIST"], 4),
-                "err": round(r["m_b_corr_err_DIAG"], 4),
-            })
-
-    # Curve grid for smooth theory curves in JS
-    z_grid = np.geomspace(0.0012, 2.30, 70)
     return {
-        "z_grid": [round(float(z), 6) for z in z_grid],
         "hf_bins": hf_bins,
-        "cal_points": cal_points,
+        "cal_points": [
+            {"z": round(r[z_col], 5), "mu_ceph": round(r["CEPH_DIST"], 4)}
+            for r in cal_rows
+        ],
     }
 
 
@@ -356,15 +342,14 @@ def run_pipeline(spec_path: Path, data_dir: Path, out_dir: Path, allow_download:
     sens_results = []
     for sc in spec["sensitivity_cases"]:
         fit = fit_case(rows, cov_sys, cov_stat, sc["params"], planck)
-        sens_results.append({**sc, "fit": fit})
+        plot_data = build_hubble_plot_data(rows, sc["params"], fit)
+        sens_results.append({**sc, "fit": fit, "plot_data": plot_data})
 
     base_fit = next(x["fit"] for x in sens_results if x["id"] == "baseline")
     for item in (*audit_results, *sens_results):
         f = item["fit"]
         f["delta_H0_vs_base"] = round(f["H0"] - base_fit["H0"], 3) if f["H0"] is not None else None
         f["delta_Om_vs_base"] = round(f["Om"] - base_fit["Om"], 4) if f["Om"] is not None else None
-
-    plot_data = build_hubble_plot_data(rows, base_fit["M"], base_fit["H0"], base_fit["Om"])
 
     results = {
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -374,7 +359,7 @@ def run_pipeline(spec_path: Path, data_dir: Path, out_dir: Path, allow_download:
         "total_unique_sne": len({r["CID"] for r in rows}),
         "audit_trail": audit_results,
         "sensitivity": sens_results,
-        "plot_data": plot_data,
+        "plot_z_grid": [round(float(z), 6) for z in np.geomspace(0.0012, 2.30, 70)],
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
