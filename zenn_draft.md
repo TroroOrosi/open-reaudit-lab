@@ -87,9 +87,22 @@ LLM やコーディングエージェントに公開データと論文を渡し�
 
 Python 3.10+ と `numpy` で、公式 DataRelease から生データを取得して SHA-256 を検証し、全 13 条件＋対話 HTML を再生成できます。最後の JavaScript 構文検査には Node.js が必要です。
 
-```bash
+```text
 git clone https://github.com/TroroOrosi/open-reaudit-lab.git
 cd open-reaudit-lab
+```
+
+続けて、お使いのシェルに合う行を実行します。
+
+**Windows PowerShell 5.1**（Windows 標準。`&&` が使えないため `cmd.exe` 経由）
+
+```powershell
+cmd.exe /d /c "python -m pip install -r requirements.txt && python reproduce.py && python test_reproduce.py"
+```
+
+**PowerShell 7 または Bash**
+
+```text
 python -m pip install -r requirements.txt && python reproduce.py && python test_reproduce.py
 ```
 
