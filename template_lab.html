@@ -385,10 +385,15 @@
       <div style="font-size:13.5px;font-weight:700;">明示する限界・判定保留範囲</div>
       <ul class="note-list" id="limits-list"></ul>
       <div style="font-size:13.5px;font-weight:700;margin-top:16px;">クリーン環境での 1 コマンド再現</div>
-      <p>Python 3.10 以降と Node.js（最後の JavaScript 構文検査用）が必要です。</p>
+      <p>Git、Python 3.10 以降（pip 付き）、Node.js（JavaScript 構文検査用）が必要です。まずリポジトリをクローンして移動します。</p>
       <pre>git clone https://github.com/TroroOrosi/open-reaudit-lab.git
-cd open-reaudit-lab
-python -m pip install -r requirements.txt &amp;&amp; python reproduce.py &amp;&amp; python test_reproduce.py</pre>
+cd open-reaudit-lab</pre>
+      <p>お使いのシェルに合う行を実行します。</p>
+      <p><strong>Windows PowerShell 5.1</strong></p>
+      <pre>cmd.exe /d /c "python -m pip install -r requirements.txt &amp;&amp; python reproduce.py &amp;&amp; python test_reproduce.py"</pre>
+      <p><strong>PowerShell 7 または Bash</strong></p>
+      <pre>python -m pip install -r requirements.txt &amp;&amp; python reproduce.py &amp;&amp; python test_reproduce.py</pre>
+      <p><code>results.json</code> と <code>docs/index.html</code> を生成し、最後に 5 つの検査を実行します。</p>
       <div style="font-size:13.5px;font-weight:700;margin-top:14px;">検証済み生データの SHA-256（公式 DataRelease から直接取得）</div>
       <pre id="sha-box"></pre>
     </div>

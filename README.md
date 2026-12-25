@@ -19,11 +19,26 @@ https://troroorosi.github.io/open-reaudit-lab/
 
 ## 1 コマンド再現 / One-Command Reproduction
 
-Requirements: Python 3.10+ and `numpy` for the calculation, plus Node.js for the JavaScript syntax check in `test_reproduce.py`. Pantheon+ files are downloaded from the official DataRelease at runtime.
+Requirements: Git, Python 3.10+ with pip, and Node.js (for the JavaScript syntax check). Pantheon+ files are downloaded from the official DataRelease at runtime.
 
-Clean environment, one line:
+First, clone the repository and enter its directory:
 
-```bash
+```text
+git clone https://github.com/TroroOrosi/open-reaudit-lab.git
+cd open-reaudit-lab
+```
+
+Then run the command for your shell.
+
+**Windows PowerShell 5.1**
+
+```powershell
+cmd.exe /d /c "python -m pip install -r requirements.txt && python reproduce.py && python test_reproduce.py"
+```
+
+**PowerShell 7 or Bash**
+
+```text
 python -m pip install -r requirements.txt && python reproduce.py && python test_reproduce.py
 ```
 
