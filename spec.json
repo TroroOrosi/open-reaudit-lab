@@ -69,8 +69,8 @@
     {
       "id": "stage1_fix_cov",
       "stage": 1,
-      "label": "Stage 1: 人間の訂正① フル共分散行列を採用",
-      "actor": "人間レビュー訂正",
+      "label": "Stage 1: 訂正① フル共分散行列を採用",
+      "actor": "公式 README に合わせた訂正",
       "change_summary": "公式 README の警告（DO NOT FIT WITH DIAG）に基づき、1701×1701 の STAT+SYS フル共分散行列へ切替。",
       "source_basis": "Pantheon+SH0ES README (m_b_corr_err_DIAG 警告) & Brout+2022 Sec. 2",
       "params": {
@@ -87,8 +87,8 @@
     {
       "id": "stage2_fix_dedup",
       "stage": 2,
-      "label": "Stage 2: 人間の訂正② 重複CIDを削除しない",
-      "actor": "人間レビュー訂正",
+      "label": "Stage 2: 訂正② 重複CIDを削除しない",
+      "actor": "公式 README に合わせた訂正",
       "change_summary": "同一超新星の複数サーベイ観測（1,701光曲線/1,550個）の相関は共分散の非対角成分に織り込み済み。drop_duplicates を撤回。",
       "source_basis": "Pantheon+SH0ES README (off-diagonal intrinsic scatter components)",
       "params": {
@@ -105,8 +105,8 @@
     {
       "id": "stage3_baseline",
       "stage": 3,
-      "label": "Stage 3: 人間の訂正③ zHD（特異速度補正）と (1+zHEL) 因子を採用",
-      "actor": "人間レビュー確定（論文準拠）",
+      "label": "Stage 3: 訂正③ zHD（特異速度補正）と (1+zHEL) 因子を採用",
+      "actor": "論文の仕様に合わせた確定",
       "change_summary": "ハッブル図用赤方偏移 zHD（CMB＋特異速度補正済み）と光度距離の (1+zHEL) 因子を厳密適用。",
       "source_basis": "Brout+2022 Sec. 2 & Carr et al. 2022 (zHD, zHEL definition)",
       "params": {

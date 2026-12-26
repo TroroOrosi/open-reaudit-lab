@@ -4,10 +4,10 @@
 Single-command reproducible pipeline:
   1. Verifies or downloads official Pantheon+SH0ES public data (Brout+2022 / Scolnic+2022)
      and computes SHA-256 checksums.
-  2. Reads human-editable `spec.json` (Single Source of Truth).
+  2. Reads editable `spec.json` (Single Source of Truth).
   3. Runs independent Flat LCDM full-covariance chi-square minimization (profile MLE + Fisher errors)
      without reading author analysis scripts, for both:
-       - AI naive implementation -> human spec review 4-stage audit trail
+       - assumed naive first draft -> corrected to the published spec, 4-stage audit trail
        - 13 single-assumption sensitivity cases
   4. Outputs `results.json` and regenerates the standalone interactive lab `docs/index.html`.
 
